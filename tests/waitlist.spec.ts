@@ -58,6 +58,38 @@ test.describe("Waitlist form", () => {
   });
 });
 
+test.describe("Rate limiting", () => {
+  // Uses a dedicated fake IP via x-forwarded-for so these requests
+  // don't share the bucket with other tests (which use 127.0.0.1).
+  const RATE_IP = "10.0.0.99";
+
+  test("allows requests below the limit", async ({ request }) => {
+    const res = await request.post("/api/waitlist", {
+      headers: { "x-forwarded-for": RATE_IP },
+      data: { email: "rate-ok@example.com" },
+    });
+    expect(res.status()).toBe(201);
+  });
+
+  test("returns 429 after exceeding the limit", async ({ request }) => {
+    // Exhaust the bucket (limit = 15)
+    for (let i = 0; i < 15; i++) {
+      await request.post("/api/waitlist", {
+        headers: { "x-forwarded-for": RATE_IP },
+        data: { email: `rate-flood-${i}@example.com` },
+      });
+    }
+    // 16th request must be rejected
+    const res = await request.post("/api/waitlist", {
+      headers: { "x-forwarded-for": RATE_IP },
+      data: { email: "rate-flood-overflow@example.com" },
+    });
+    expect(res.status()).toBe(429);
+    const body = await res.json();
+    expect(body.error).toMatch(/too many requests/i);
+  });
+});
+
 test.describe("POST /api/waitlist", () => {
   test("returns 201 for new valid email", async ({ request }) => {
     const res = await request.post("/api/waitlist", {

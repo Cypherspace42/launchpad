@@ -1,9 +1,21 @@
 import { NextRequest } from "next/server";
 import { initDb, insertEmail, emailExists } from "@/lib/db";
+import { checkRateLimit } from "@/lib/ratelimit";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: NextRequest) {
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
+    "127.0.0.1";
+
+  if (!checkRateLimit(ip)) {
+    return Response.json(
+      { error: "Too many requests. Please try again later." },
+      { status: 429 }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
