@@ -2,7 +2,7 @@ import WaitlistForm from "./components/WaitlistForm";
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-white px-6 py-24">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-white px-6 py-24">
       {/* Background gradient */}
       <div
         aria-hidden
@@ -37,7 +37,7 @@ export default function Home() {
 
         {/* Social proof */}
         <p className="text-sm text-zinc-400">
-          Join <span className="font-medium text-zinc-600">hundreds</span> of builders already on the list.
+          Be among the first to get early access.
         </p>
       </main>
     </div>
